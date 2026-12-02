@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 import time
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
@@ -10,7 +10,8 @@ from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_capture_events,
 )
-from yalexs_ble import LockStatus, parse_log_event_packet
+from yalexs_ble import LockStatus
+from yalexs_ble_activity_log import Brand, parse_log_event_packet
 
 from custom_components.yalexs_ble_credential_listener.attribution import (
     LockAttributor,
@@ -570,6 +571,39 @@ async def test_a_backlog_record_is_not_matched(
     assert [changed_by for changed_by, _ in change.sets] == ["Keypad slot 1"]
 
 
+_NO_BRAND = object()
+
+
+@pytest.mark.parametrize(
+    ("brand", "expected"),
+    [
+        pytest.param(_NO_BRAND, Brand.YALE, id="no brand attribute"),
+        pytest.param(None, Brand.YALE, id="brand None"),
+        pytest.param("august", Brand.AUGUST, id="brand august"),
+    ],
+)
+async def test_a_record_is_decoded_in_the_brand_of_cores_entry(
+    hass: HomeAssistant,
+    owner_entry: MockConfigEntry,
+    core_lock: er.RegistryEntry,
+    config_entry: MockConfigEntry,
+    brand: object,
+    expected: Brand,
+) -> None:
+    """A record is decoded in the brand core's entry gives at setup, or in Yale's when it gives none."""
+    if brand is not _NO_BRAND:
+        owner_entry.runtime_data.brand = brand
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+
+    with patch(
+        "custom_components.yalexs_ble_credential_listener.attribution.parse_log_event_packet",
+        wraps=parse_log_event_packet,
+    ) as decode:
+        await async_deliver(owner_entry, CODE_SLOT_1_UNLOCKED)
+
+    decode.assert_called_once_with(CODE_SLOT_1_UNLOCKED, expected)
+
+
 @pytest.mark.parametrize(
     "record",
     [
@@ -609,7 +643,7 @@ async def test_a_change_with_no_claimed_record_keeps_no_cause(
 )
 def test_a_credential_record_with_an_error_is_not_claimed(record: bytes) -> None:
     """attribution_for claims no CredentialOperation that holds a credential error."""
-    assert attribution_for(parse_log_event_packet(record), UNITY) is None
+    assert attribution_for(parse_log_event_packet(record, Brand.YALE), UNITY) is None
 
 
 @pytest.mark.parametrize(

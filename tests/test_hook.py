@@ -9,7 +9,8 @@ from pytest_homeassistant_custom_component.common import (
     MockEntityPlatform,
     async_capture_events,
 )
-from yalexs_ble import LockStatus, PushLock
+from yalexs_ble import ExchangeTimes, LockStatus, LogRead, PushLock
+from yalexs_ble_activity_log import Brand
 
 from custom_components.yalexs_ble_credential_listener import async_hook
 from custom_components.yalexs_ble_credential_listener.attribution import LockAttributor
@@ -91,7 +92,7 @@ async def test_the_hook_copys_lock_entities_write_the_change_with_the_listeners_
         await MockEntityPlatform(
             hass, domain=LOCK_DOMAIN, platform_name=OWNER_DOMAIN
         ).async_add_entities(entities)
-    attributor = LockAttributor(hass, ADDRESS, UNITY)
+    attributor = LockAttributor(hass, ADDRESS, UNITY, Brand.YALE)
     hook.async_register_attributor(hass, ADDRESS, attributor)
     events = async_capture_events(hass, EVENT_LOCK_ACTIVITY)
     pushed_at = dt_util.utcnow()
@@ -105,7 +106,9 @@ async def test_the_hook_copys_lock_entities_write_the_change_with_the_listeners_
         assert state.state == "unlocked"
         assert ATTR_CHANGED_BY not in state.attributes
     await async_advance(hass, freezer, 1.25)
-    await attributor.async_log_record(CODE_SLOT_1_UNLOCKED, False)
+    await attributor.async_log_record(
+        LogRead(CODE_SLOT_1_UNLOCKED, False, ExchangeTimes(0.0, 0.0))
+    )
     await async_advance(hass, freezer, 0.75)
 
     (event,) = events

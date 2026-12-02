@@ -8,6 +8,6 @@
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/michaelp1742/yalexs_ble_credential_listener/issues",
-  "requirements": [],
-  "version": "0.1.0"
+  "requirements": ["yalexs-ble-activity-log"],
+  "version": "0.2.0"
 }

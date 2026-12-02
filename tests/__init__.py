@@ -9,7 +9,7 @@ from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed_exact,
 )
-from yalexs_ble import LockState, LockStatus
+from yalexs_ble import ExchangeTimes, LockState, LockStatus, LogRead
 
 from custom_components.yalexs_ble_credential_listener.const import OWNER_DOMAIN
 from custom_components.yalexs_ble_credential_listener.models import LOCK_MODELS
@@ -100,7 +100,7 @@ async def async_deliver(
 ) -> None:
     """Hand a GetLog reply to the registered reader, as the library's drain does."""
     reader = owner.runtime_data.lock.register_log_record_callback.call_args.args[0]
-    await reader(raw, backlog)
+    await reader(LogRead(raw, backlog, ExchangeTimes(0.0, 0.0)))
 
 
 async def async_advance(

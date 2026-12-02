@@ -27,16 +27,17 @@ as well, and measures how long each cause takes to arrive.
   status. No Home Assistant release has it yet. Until a pull request to Home Assistant adds it, the interface is a
   patch to Yale Access Bluetooth, installed as a custom integration in `custom_components/yalexs_ble`, whose manifest
   needs a `version` key for Home Assistant to load it in place of the built-in integration.
-- yalexs-ble from [Yale-Libs/yalexs-ble#426](https://github.com/Yale-Libs/yalexs-ble/pull/426) on, or a release that
-  contains it, for `register_log_record_callback` and `parse_log_event_packet`. The yalexs-ble that Home Assistant
-  2026.10 installs, 4.0.1, has neither, and with it Home Assistant cannot load this integration and logs an
-  `ImportError`.
-- With a yalexs-ble that has both but without the interface, adding this integration aborts, and an existing entry with
-  its option on logs a warning and attributes nothing.
+- `yalexs-ble-activity-log`, which decodes the lock's log records. `yalexs-ble-activity-log` is not on PyPI, so it is
+  installed by hand first, in the Python environment that Home Assistant runs in, and Home Assistant then takes the
+  installed version.
+- A yalexs-ble whose log readers receive a `LogRead`. With a yalexs-ble that has no `LogRead`, Home Assistant cannot
+  load this integration and logs an `ImportError`.
+- With a yalexs-ble that has `LogRead` and a Yale Access Bluetooth without the interface, adding this integration
+  aborts, and an existing entry with its option on logs a warning and attributes nothing.
 - At each start, Home Assistant installs the yalexs-ble version that Yale Access Bluetooth pins, in place of any
   other. Another version stays installed when Home Assistant runs with `--skip-pip-packages yalexs-ble`, or with
   `--skip-pip`, which skips the requirements of every integration.
-- yalexs-ble from #426 requires cryptography 50.0.2 or later. Home Assistant 2026.11 pins cryptography 50.0.2.
+- A yalexs-ble with `LogRead` requires cryptography 50.0.2 or later. Home Assistant 2026.11 pins cryptography 50.0.2.
   Home Assistant 2026.10 pins cryptography 50.0.1, so on 2026.10 no cryptography version meets both.
 
 ## Installation

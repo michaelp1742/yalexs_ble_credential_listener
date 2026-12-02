@@ -1,6 +1,7 @@
 """Fixtures for the Yale Access Bluetooth Credential Listener tests."""
 
 from collections.abc import Iterator
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, create_autospec
 
 import pytest
@@ -36,7 +37,7 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 
 async def _async_setup_owner_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Load core's entry with a new PushLock, as core does on every load."""
-    entry.runtime_data = Mock(
+    entry.runtime_data = SimpleNamespace(
         lock=create_autospec(PushLock, instance=True, address=entry.data[CONF_ADDRESS])
     )
     return True

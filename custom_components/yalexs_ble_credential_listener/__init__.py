@@ -4,6 +4,8 @@ import logging
 from types import ModuleType
 from typing import TYPE_CHECKING
 
+from yalexs_ble_activity_log import Brand
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, Platform
 from homeassistant.core import HomeAssistant, callback
@@ -74,7 +76,11 @@ async def async_setup_entry(
     # A stored key that no row has, such as one a later release removed, takes the
     # row for any other lock.
     model = models.get(entry.options[CONF_LOCK_MODEL], models["other"])
-    attributor = entry.runtime_data = LockAttributor(hass, address, model)
+    # The runtime data of core's entry may have no brand, and the records are then decoded in Yale's numbering.
+    brand = getattr(owner.runtime_data, "brand", None)
+    attributor = entry.runtime_data = LockAttributor(
+        hass, address, model, Brand.YALE if brand is None else Brand(brand)
+    )
 
     reload_scheduled = False
 

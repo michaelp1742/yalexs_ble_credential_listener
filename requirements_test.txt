@@ -1,5 +1,10 @@
 pytest-homeassistant-custom-component==0.13.375
-yalexs-ble @ git+https://github.com/michaelp1742/yalexs-ble@5b3dc0c5191129682fd1e01f07a5128ac36aaca0
+# The yalexs-ble requirement is this commit of the local clone's local-test-build
+# branch, so it resolves only on this machine.
+yalexs-ble @ git+file:///home/michael/projects/home-assistant/yalexs-ble@f3890133c346255b6de9ff9ff686b369835f7d0d
+# The yalexs-ble-activity-log requirement is this commit of the local clone's main
+# branch, so it resolves only on this machine.
+yalexs-ble-activity-log @ git+file:///home/michael/projects/home-assistant/yalexs-ble-activity-log@c45b551187a251f7ef642fc477c7468b3dbb7699
 mypy==2.4.0
 pre-commit==4.2.0
 # The requirements of Home Assistant 2026.10.4's usb component, which the yalexs_ble

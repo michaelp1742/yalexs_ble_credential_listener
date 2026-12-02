@@ -7,13 +7,14 @@ from functools import partial
 import time
 from typing import TYPE_CHECKING, NamedTuple
 
-from yalexs_ble import (
+from yalexs_ble import LockStatus, LogRead
+from yalexs_ble_activity_log import (
+    Brand,
     CodeOperation,
     CredentialOperation,
     GetLogError,
     LockCred,
     LockOperation,
-    LockStatus,
     LogRecord,
     OpCode,
     parse_log_event_packet,
@@ -102,11 +103,14 @@ def attribution_for(record: LogRecord, model: LockModel) -> Attribution | None:
 class LockAttributor:
     """Set changed_by on each change of one lock's status to the cause a record names."""
 
-    def __init__(self, hass: HomeAssistant, address: str, model: LockModel) -> None:
-        """Initialize the attributor for the lock at address."""
+    def __init__(
+        self, hass: HomeAssistant, address: str, model: LockModel, brand: Brand
+    ) -> None:
+        """Initialize the attributor for the lock at address, whose records are decoded in brand."""
         self._hass = hass
         self._address = address
         self._model = model
+        self._brand = brand
         self._changes: list[LockStatusChange] = []
         self._change_started = 0.0
         self._change_started_monotonic = 0.0
@@ -151,14 +155,14 @@ class LockAttributor:
             lock = registry.async_get(self._entity_id) if self._entity_id else None
             self._device_id = lock.device_id if lock else None
 
-    async def async_log_record(self, raw: bytes, backlog: bool) -> None:
+    async def async_log_record(self, read: LogRead) -> None:
         """Match an activity log record to the change of the lock status it names."""
-        if backlog:
+        if read.backlog:
             # A backlog record was unread on the lock when the first drain after the
             # reader's registration began, so it can name a change made before this
             # attributor was registered.
             return
-        record = parse_log_event_packet(raw)
+        record = parse_log_event_packet(read.reply, self._brand)
         match record:
             case GetLogError():
                 # The drain reads on past the log's end for its window, and the lock
