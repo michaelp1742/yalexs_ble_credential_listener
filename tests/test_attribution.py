@@ -571,15 +571,12 @@ async def test_a_backlog_record_is_not_matched(
     assert [changed_by for changed_by, _ in change.sets] == ["Keypad slot 1"]
 
 
-_NO_BRAND = object()
-
-
 @pytest.mark.parametrize(
-    ("brand", "expected"),
+    ("runtime_data", "expected"),
     [
-        pytest.param(_NO_BRAND, Brand.YALE, id="no brand attribute"),
-        pytest.param(None, Brand.YALE, id="brand None"),
-        pytest.param("august", Brand.AUGUST, id="brand august"),
+        pytest.param({}, Brand.YALE, id="no brand attribute"),
+        pytest.param({"brand": None}, Brand.YALE, id="brand None"),
+        pytest.param({"brand": "august"}, Brand.AUGUST, id="brand august"),
     ],
 )
 async def test_a_record_is_decoded_in_the_brand_of_cores_entry(
@@ -587,12 +584,11 @@ async def test_a_record_is_decoded_in_the_brand_of_cores_entry(
     owner_entry: MockConfigEntry,
     core_lock: er.RegistryEntry,
     config_entry: MockConfigEntry,
-    brand: object,
+    runtime_data: dict[str, str | None],
     expected: Brand,
 ) -> None:
     """A record is decoded in the brand core's entry gives at setup, or in Yale's when it gives none."""
-    if brand is not _NO_BRAND:
-        owner_entry.runtime_data.brand = brand
+    vars(owner_entry.runtime_data).update(runtime_data)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
 
     with patch(
