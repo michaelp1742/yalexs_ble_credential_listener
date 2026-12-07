@@ -54,11 +54,11 @@ async def async_hook(hass: HomeAssistant) -> ModuleType | None:
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: YaleXSBLECredentialListenerConfigEntry
-) -> bool:
+) -> None:
     """Set up the entry, which runs nothing while its option is off."""
     if not entry.options[CONF_ATTRIBUTION]:
         entry.runtime_data = None
-        return True
+        return
     address = entry.data[CONF_ADDRESS]
     if (owner := async_loaded_owners(hass).get(address)) is None:
         raise ConfigEntryNotReady(
@@ -72,7 +72,7 @@ async def async_setup_entry(
             entry.title,
         )
         entry.runtime_data = None
-        return True
+        return
     models = {model.key: model for model in LOCK_MODELS}
     # A stored key that no row has, such as one a later release removed, takes the
     # row for any other lock.
@@ -105,16 +105,15 @@ async def async_setup_entry(
     entry.async_on_unload(hook.async_register_attributor(hass, address, attributor))
     entry.async_on_unload(attributor.async_cancel)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    return True
 
 
 async def async_unload_entry(
     hass: HomeAssistant, entry: YaleXSBLECredentialListenerConfigEntry
-) -> bool:
+) -> None:
     """Unload a config entry."""
     if entry.runtime_data is None:
         # runtime_data is None when setup did not forward the platforms, and the option
         # is not read instead because the options flow stores its new value before the
         # reload that runs this unload.
-        return True
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+        return
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
