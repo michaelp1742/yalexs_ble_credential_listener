@@ -5,15 +5,15 @@ A proof of concept of a parallel integration to `yalexs_ble`, Home Assistant's
 lock change in the lock entity's `changed_by`: the keypad slot, the master code, the RF tag, the keypad's button,
 the inside button, a command over Bluetooth, or the lock's own relock. It reads the cause from the lock's activity log,
 through Yale Access Bluetooth's connection to the lock, and hands it to Yale Access Bluetooth's lock entity through an
-interface in that integration. It has no PIN actions, changes no PIN on the lock, and stores no names.
+interface in that integration. It has no PIN actions. It does not change a PIN on the lock or store names.
 
 ## What it shows
 
 A parallel integration can attribute the changes of a lock entity it does not own. Yale Access Bluetooth's lock entity
 writes every change of the lock status at once, with `changed_by` cleared, and then tells every registered attributor
 of the change. An attributor that learns the cause sets `changed_by` on that change, once, under a context of its own,
-and the lock entity writes the attribute. Yale Access Bluetooth keeps no matching rule and no words of its own: this
-integration decides which changes it names, how long it waits for a record, and what the cause is called.
+and the lock entity writes the attribute. Yale Access Bluetooth does not keep a matching rule or words of its own:
+this integration decides which changes it names, how long it waits for a record, and what the cause is called.
 
 This integration is that attributor for the activity log. It applies the credential matching of
 [home-assistant/core#185596](https://github.com/home-assistant/core/pull/185596) through the interface, names an RF tag
@@ -58,21 +58,21 @@ Home Assistant configuration, then restart Home Assistant.
    entry yet.
 3. Pick the lock's model. No model is picked in advance, and nothing is read from the lock to guess it.
 
-The entry starts with its option off. It then adds no entity and reads nothing from the lock. The model can be changed
-later in the entry's options.
+The entry starts with its option off. It then does not add an entity, and reads nothing from the lock. The model can
+be changed later in the entry's options.
 
 ## The lock models
 
-The model gives the slot and PIN parameters established for the lock. This integration reads only the master code's
-slot, at which a code is named "Master code"; the other values are not read. A blank is a value not established.
+The model gives the slots established for the lock. This integration reads only the master code's slot, at which a
+code is named "Master code". A blank is a value not established.
 
-| Model | First PIN slot | Last PIN slot | Master code slot | PIN length |
-|---|---|---|---|---|
-| Yale Unity Entrance Lock | 1 | 100 | `0xFFEE` | 6 |
-| Yale Assure Lock SL (YRD256) with a network module | 1 | 250 | `0xFFEE` | 4 to 8 |
-| Yale Doorman Classic (V2N) with the Yale Access Module | 0 | 9 | | 6 |
-| Yale Doorman L3 | | | | 6 to 10 |
-| Not listed | | | | |
+| Model | First PIN slot | Last PIN slot | Master code slot |
+|---|---|---|---|
+| Yale Unity Entrance Lock | 1 | 100 | `0xFFEE` |
+| Yale Assure Lock SL (YRD256) with a network module | 1 | 250 | `0xFFEE` |
+| Yale Doorman Classic (V2N) with the Yale Access Module | 0 | 9 | |
+| Yale Doorman L3 | | | |
+| Not listed | | | |
 
 ## The attribution option
 
@@ -96,15 +96,15 @@ reads. The sensors below measure the times on a running lock.
 
 So an automation that needs the cause triggers on the lock's `changed_by` attribute, or on the event below. An
 automation triggered by a change of the lock's state, such as a state trigger with `to: unlocked`, runs before the
-cause is set and finds no `changed_by` attribute. A state trigger with no `to`, `from`, or `attribute` runs at the
-change and again when the cause is set. A trigger on the `changed_by` attribute runs when the cause is set, and also
-when a change clears the cause of the change before it, so an automation on the attribute names the cause it wants
-with `to`, such as `to: Keypad slot 1`, or checks in a condition that `changed_by` has a value.
+cause is set and does not find a `changed_by` attribute. A state trigger with no `to`, `from`, or `attribute` runs at
+the change and again when the cause is set. A trigger on the `changed_by` attribute runs when the cause is set, and
+also when a change clears the cause of the change before it, so an automation on the attribute names the cause it
+wants with `to`, such as `to: Keypad slot 1`, or checks in a condition that `changed_by` has a value.
 
-A change Home Assistant commanded is written with `changed_by` cleared and is given no cause. Each new change, a
-commanded one included, ends the matching of the change before it, so the record of the earlier change sets no cause
-on it. A change with no record that names it within 10 seconds keeps no cause, and a record read later names no
-change.
+A change Home Assistant commanded is written with `changed_by` cleared and without a cause. Each new change, a
+commanded one included, ends the matching of the change before it, so the record of the earlier change does not set a
+cause on it. A change with no record that names it within 10 seconds is left without a cause, and a record read later
+does not name a change.
 
 An unlock from the Yale Home app is named "Remote" when Home Assistant reads its record. While the app is connected to
 the lock, it can read the record first, and the unlock then has no cause.
@@ -128,7 +128,7 @@ Slots are numbered in decimal, as the keypad numbers them.
 
 A code for a model with no master code slot in the table is named by its slot. A fingerprint at the Yale Smart Keypad
 2 - Fingerprint arrives as a code at the slot of the PIN associated with it, so it reads "Keypad slot N". A record
-of a fingerprint, face, palm, or Aliro credential type names no cause, and the change keeps none.
+of a fingerprint, face, palm, or Aliro credential type does not name a cause, and the change keeps none.
 
 ## The event
 
