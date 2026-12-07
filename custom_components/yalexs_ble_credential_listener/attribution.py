@@ -15,6 +15,7 @@ from yalexs_ble_activity_log import (
     GetLogError,
     LockCred,
     LockOperation,
+    LockStatus as RecordLockStatus,
     LogRecord,
     OpCode,
     parse_log_event_packet,
@@ -49,6 +50,11 @@ MATCH_STATUS: dict[LockStatus, LockStatus] = {
     LockStatus.LOCKED: LockStatus.LOCKED,
     LockStatus.SECUREMODE: LockStatus.LOCKED,
     LockStatus.UNLOCKED: LockStatus.UNLOCKED,
+}
+RECORD_MATCH_STATUS: dict[RecordLockStatus, LockStatus] = {
+    RecordLockStatus.LOCKED: LockStatus.LOCKED,
+    RecordLockStatus.SECUREMODE: LockStatus.LOCKED,
+    RecordLockStatus.UNLOCKED: LockStatus.UNLOCKED,
 }
 
 TIMES_KEPT = 1000
@@ -172,9 +178,9 @@ class LockAttributor:
             case (
                 CodeOperation(current_lock_state=state)
                 | LockOperation(current_lock_state=state)
-                | CredentialOperation(current_lock_state=LockStatus() as state)
+                | CredentialOperation(current_lock_state=RecordLockStatus() as state)
             ):
-                status = MATCH_STATUS.get(state)
+                status = RECORD_MATCH_STATUS.get(state)
             case _:
                 status = None
         if self._past_window():

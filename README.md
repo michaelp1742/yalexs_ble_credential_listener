@@ -29,9 +29,9 @@ as well, and measures how long each cause takes to arrive.
   status. No Home Assistant release has it yet, so the interface is a patch to Yale Access Bluetooth, installed as a
   custom integration in `custom_components/yalexs_ble`, whose manifest needs a `version` key for Home Assistant to
   load it in place of the built-in integration.
-- `yalexs-ble-activity-log`, which decodes the lock's log records. `yalexs-ble-activity-log` is not on PyPI, so it is
-  installed by hand first, in the Python environment that Home Assistant runs in, and Home Assistant then takes the
-  installed version.
+- `yalexs-ble-activity-log` 0.2.0 or later, which decodes the lock's log records. `yalexs-ble-activity-log` is not on
+  PyPI, so it is installed by hand first, in the Python environment that Home Assistant runs in, and Home Assistant
+  then takes the installed version.
 - A yalexs-ble whose log readers receive a `LogRead`. With a yalexs-ble that has no `LogRead`, Home Assistant cannot
   load this integration and logs an `ImportError`.
 - With a yalexs-ble that has `LogRead` and a Yale Access Bluetooth without the interface, adding this integration
