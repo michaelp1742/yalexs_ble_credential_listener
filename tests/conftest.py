@@ -36,7 +36,7 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 
 
 async def _async_setup_owner_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Load core's entry with a new PushLock, as core does on every load."""
+    """Load the yalexs_ble entry with a new PushLock, as yalexs_ble does on every load."""
     entry.runtime_data = SimpleNamespace(
         lock=create_autospec(PushLock, instance=True, address=entry.data[CONF_ADDRESS])
     )
@@ -44,18 +44,18 @@ async def _async_setup_owner_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
 
 
 class _OwnerConfigFlow(ConfigFlow):
-    """Stand in for the config flow of core's yalexs_ble."""
+    """Stand in for the config flow of yalexs_ble."""
 
 
 @pytest.fixture
 def has_hook() -> bool:
-    """Return whether core's yalexs_ble has the attribution hook."""
+    """Return whether yalexs_ble has the attribution hook."""
     return True
 
 
 @pytest.fixture
 def hook() -> Mock:
-    """Return a stand-in for the helpers module of core's yalexs_ble."""
+    """Return a stand-in for the helpers module of yalexs_ble."""
     return Mock(spec_set=["async_register_attributor"])
 
 
@@ -63,7 +63,7 @@ def hook() -> Mock:
 def mock_owner_integration(
     hass: HomeAssistant, has_hook: bool, hook: Mock
 ) -> Iterator[None]:
-    """Stand in for core's yalexs_ble, which needs Bluetooth."""
+    """Stand in for yalexs_ble, which needs Bluetooth."""
     mock_integration(
         hass,
         MockModule(
@@ -81,7 +81,7 @@ def mock_owner_integration(
 
 @pytest.fixture
 async def owner_entry(hass: HomeAssistant) -> MockConfigEntry:
-    """Return a loaded entry of core's yalexs_ble."""
+    """Return a loaded yalexs_ble entry."""
     return await async_setup_owner(hass)
 
 
@@ -114,12 +114,12 @@ def config_entry(
 
 
 @pytest.fixture
-def core_lock(
+def owner_lock(
     device_registry: dr.DeviceRegistry,
     entity_registry: er.EntityRegistry,
     owner_entry: MockConfigEntry,
 ) -> er.RegistryEntry:
-    """Register the main lock entity of core's entry on core's device."""
+    """Register the main lock entity of the yalexs_ble entry on its device."""
     device = device_registry.async_get_or_create(
         config_entry_id=owner_entry.entry_id,
         connections={(dr.CONNECTION_BLUETOOTH, ADDRESS)},
@@ -137,7 +137,7 @@ def core_lock(
 
 @pytest.fixture
 async def attributor(
-    hass: HomeAssistant, core_lock: er.RegistryEntry, config_entry: MockConfigEntry
+    hass: HomeAssistant, owner_lock: er.RegistryEntry, config_entry: MockConfigEntry
 ) -> LockAttributor:
     """Return the attributor of the loaded listener entry."""
     assert await hass.config_entries.async_setup(config_entry.entry_id)

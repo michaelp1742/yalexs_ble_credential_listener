@@ -57,7 +57,7 @@ async def async_setup_entry(
 
 
 class AttributionTimeSensor(SensorEntity):
-    """A statistic of the times from a lock change to the set of its cause."""
+    """A statistic of the times from each lock change until its cause was set."""
 
     entity_description: AttributionTimeSensorEntityDescription
 

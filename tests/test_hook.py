@@ -30,7 +30,7 @@ HOOK_COPY = Path(__file__).parent / "hook"
 
 @pytest.fixture(autouse=True)
 def mock_owner_integration(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Load the yalexs_ble with the hook from custom_components, as an install that overrides core's does."""
+    """Load the yalexs_ble with the hook from custom_components, as an install that overrides the built-in integration does."""
     if not (HOOK_COPY / "custom_components" / "yalexs_ble").is_dir():
         pytest.skip(
             "no copy under tests/hook; script/build-hook-copy.sh builds the copy this test loads"

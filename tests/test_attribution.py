@@ -67,19 +67,19 @@ from . import (
 async def test_a_keypad_code_sets_changed_by_with_its_slot(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    core_lock: er.RegistryEntry,
+    owner_lock: er.RegistryEntry,
     owner_entry: MockConfigEntry,
     attributor: LockAttributor,
     code_at: float,
     set_at: float,
 ) -> None:
-    """A CodeOperation after the KeypadInfo fires the event and then sets changed_by when the settle timer ends."""
+    """A CodeOperation after the KeypadInfo fires the event and then sets changed_by when the debounce timer ends."""
     change = lock_status_change(LockStatus.UNLOCKED)
     fired: list[tuple[Event, list[tuple[str, Context | None]]]] = []
 
     @callback
     def _async_keep_event(event: Event) -> None:
-        """Keep the event with the sets made on the change before it."""
+        """Keep the event with the sets already made on the change when the event fired."""
         fired.append((event, list(change.sets)))
 
     hass.bus.async_listen(EVENT_LOCK_ACTIVITY, _async_keep_event)
@@ -102,7 +102,7 @@ async def test_a_keypad_code_sets_changed_by_with_its_slot(
     assert event.context is context
     assert event.time_fired_timestamp == changed_at
     assert event.data == {
-        "device_id": core_lock.device_id,
+        "device_id": owner_lock.device_id,
         "entity_id": LOCK,
         "source": "pin",
         "slot": 1,
@@ -295,7 +295,7 @@ async def test_a_commanded_change_is_not_matched(
     owner_entry: MockConfigEntry,
     attributor: LockAttributor,
 ) -> None:
-    """A change Home Assistant commanded is set no cause by its own record."""
+    """The record of a change Home Assistant commanded does not set a cause on the change."""
     events = async_capture_events(hass, EVENT_LOCK_ACTIVITY)
     change = lock_status_change(LockStatus.UNLOCKED, commanded=True)
 
@@ -308,13 +308,13 @@ async def test_a_commanded_change_is_not_matched(
     assert events == []
 
 
-async def test_a_record_after_the_set_sets_nothing(
+async def test_a_record_after_the_cause_is_set_sets_nothing(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     owner_entry: MockConfigEntry,
     attributor: LockAttributor,
 ) -> None:
-    """A claimed record of the change's status after its cause was set sets nothing and fires no event."""
+    """A claimed record of the change's status after its cause was set sets nothing and does not fire the event."""
     events = async_capture_events(hass, EVENT_LOCK_ACTIVITY)
     change = lock_status_change(LockStatus.UNLOCKED)
     attributor.async_lock_status_changed(change)
@@ -401,7 +401,7 @@ async def test_only_a_new_report_starts_a_new_change(
     started_after: float,
     maximum: float,
 ) -> None:
-    """A report with the latest change's new_state keeps its candidate and its time, and a new report drops them."""
+    """A report with the latest change's new_state keeps the candidate and the change's start time, and a new report drops them."""
     events = async_capture_events(hass, EVENT_LOCK_ACTIVITY)
     first = lock_status_change(LockStatus.UNLOCKED)
     changed_at = time.time()
@@ -448,7 +448,7 @@ async def test_only_a_new_report_starts_a_new_change(
             LockStatus.SECUREMODE,
             True,
             REMOTE_SECUREMODE,
-            id="a commanded change and its own record",
+            id="a commanded change and the record of that change",
         ),
         pytest.param(
             LockStatus.UNLOCKED,
@@ -478,7 +478,7 @@ async def test_the_next_change_ends_the_matching_of_the_one_before(
     await async_advance(hass, freezer, 0.6)
     await async_deliver(owner_entry, record)
     await async_advance(hass, freezer, 0.4)
-    # Core starts writing the next change before it tells the attributor of it.
+    # The lock entity starts writing the next change before it tells the attributor of the change.
     earlier.latest = False
     next_change = lock_status_change(later, commanded=commanded)
 
@@ -498,7 +498,7 @@ async def test_a_later_claimed_record_replaces_the_candidate(
     owner_entry: MockConfigEntry,
     attributor: LockAttributor,
 ) -> None:
-    """A later claimed record of the change's status replaces the candidate and restarts the settle timer."""
+    """A later claimed record of the change's status replaces the candidate and restarts the debounce timer."""
     events = async_capture_events(hass, EVENT_LOCK_ACTIVITY)
     change = lock_status_change(LockStatus.LOCKED)
     attributor.async_lock_status_changed(change)
@@ -524,7 +524,7 @@ async def test_a_later_claimed_record_replaces_the_candidate(
         pytest.param(AUTO_RELOCK_LOCKED, 2.55, id="claimed record of another status"),
     ],
 )
-async def test_records_after_the_candidate_restart_the_settle_timer_unless_get_log_error(
+async def test_records_after_the_candidate_restart_the_debounce_timer_unless_get_log_error(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     owner_entry: MockConfigEntry,
@@ -532,7 +532,7 @@ async def test_records_after_the_candidate_restart_the_settle_timer_unless_get_l
     record: bytes,
     set_at: float,
 ) -> None:
-    """A record that does not replace the candidate restarts the settle timer, and a GetLogError does not."""
+    """A record that does not replace the candidate restarts the debounce timer, and a GetLogError does not."""
     change = lock_status_change(LockStatus.UNLOCKED)
     attributor.async_lock_status_changed(change)
     await async_advance(hass, freezer, 0.6)
@@ -579,15 +579,15 @@ async def test_a_backlog_record_is_not_matched(
         pytest.param({"brand": "august"}, Brand.AUGUST, id="brand august"),
     ],
 )
-async def test_a_record_is_decoded_in_the_brand_of_cores_entry(
+async def test_a_record_is_decoded_in_the_brand_of_the_yalexs_ble_entry(
     hass: HomeAssistant,
     owner_entry: MockConfigEntry,
-    core_lock: er.RegistryEntry,
+    owner_lock: er.RegistryEntry,
     config_entry: MockConfigEntry,
     runtime_data: dict[str, str | None],
     expected: Brand,
 ) -> None:
-    """A record is decoded in the brand core's entry gives at setup, or in Yale's when it gives none."""
+    """A record is decoded in the brand the yalexs_ble entry gives at setup, or as Brand.YALE when it gives none."""
     vars(owner_entry.runtime_data).update(runtime_data)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
 
@@ -609,14 +609,14 @@ async def test_a_record_is_decoded_in_the_brand_of_cores_entry(
         pytest.param(END_OF_LOG, id="the app read the record first"),
     ],
 )
-async def test_a_change_with_no_claimed_record_keeps_no_cause(
+async def test_a_change_with_no_claimed_record_has_no_cause_set(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     owner_entry: MockConfigEntry,
     attributor: LockAttributor,
     record: bytes,
 ) -> None:
-    """A change whose records the listener does not claim is set no cause, with no event and no time."""
+    """A change whose records the listener does not claim has no cause set, and no event fires and no time is added."""
     events = async_capture_events(hass, EVENT_LOCK_ACTIVITY)
     change = lock_status_change(LockStatus.UNLOCKED)
 
@@ -638,7 +638,7 @@ async def test_a_change_with_no_claimed_record_keeps_no_cause(
     ],
 )
 def test_a_credential_record_with_an_error_is_not_claimed(record: bytes) -> None:
-    """attribution_for claims no CredentialOperation that holds a credential error."""
+    """attribution_for does not claim a CredentialOperation that holds a credential error."""
     assert attribution_for(parse_log_event_packet(record, Brand.YALE), UNITY) is None
 
 
@@ -647,7 +647,7 @@ def test_a_credential_record_with_an_error_is_not_claimed(record: bytes) -> None
     [
         pytest.param(6.0, ["Remote"], (6.75, 1), id="inside the window"),
         pytest.param(
-            9.2, ["Remote"], (9.95, 1), id="a settle timer ending inside the window"
+            9.2, ["Remote"], (9.95, 1), id="a debounce timer ending inside the window"
         ),
         pytest.param(10.1, [], (None, 0), id="past the window"),
     ],
@@ -680,7 +680,7 @@ async def test_a_record_names_the_change_only_inside_the_window(
     "records",
     [
         pytest.param(19, id="a record past the window"),
-        pytest.param(18, id="the settle timer ending past the window"),
+        pytest.param(18, id="the debounce timer ending past the window"),
     ],
 )
 async def test_a_candidate_past_the_window_is_dropped(
@@ -697,9 +697,9 @@ async def test_a_candidate_past_the_window_is_dropped(
     await async_advance(hass, freezer, 0.6)
     await async_deliver(owner_entry, CODE_SLOT_1_UNLOCKED)
 
-    # Unclaimed records every 0.5 s keep restarting the settle timer. The last
-    # arrives at 10.1 s, past the window, or at 9.6 s, so the timer it restarts
-    # ends at 10.35 s, past the window.
+    # Unclaimed records every 0.5 s keep restarting the debounce timer. The last arrives
+    # at 10.1 s, past the window, or at 9.6 s, and the timer it restarts then ends at
+    # 10.35 s, past the window.
     for _ in range(records):
         await async_advance(hass, freezer, 0.5)
         await async_deliver(owner_entry, KEYPAD_INFO)
@@ -710,13 +710,13 @@ async def test_a_candidate_past_the_window_is_dropped(
     assert sensor_reading(hass, MAXIMUM) == (None, 0)
 
 
-async def test_a_set_on_a_change_core_no_longer_shows_fires_no_event(
+async def test_a_change_no_longer_latest_is_still_passed_its_cause_without_the_event(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     owner_entry: MockConfigEntry,
     attributor: LockAttributor,
 ) -> None:
-    """A change that is no longer latest when the settle timer ends is still set, with no event and no time."""
+    """The attributor still passes the cause to a change that is no longer latest when the debounce timer ends, and does not fire the event or add a time."""
     events = async_capture_events(hass, EVENT_LOCK_ACTIVITY)
     change = lock_status_change(LockStatus.UNLOCKED)
     attributor.async_lock_status_changed(change)

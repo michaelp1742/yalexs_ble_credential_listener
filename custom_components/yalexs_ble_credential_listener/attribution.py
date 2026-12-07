@@ -27,7 +27,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later
 
 from .const import (
-    ACTIVITY_SETTLE_SECONDS,
+    ACTIVITY_DEBOUNCE_SECONDS,
     ACTIVITY_WINDOW_SECONDS,
     ATTR_MASTER_CODE,
     ATTR_SLOT,
@@ -81,9 +81,9 @@ def attribution_for(record: LogRecord, model: LockModel) -> Attribution | None:
             credential_type=LockCred.RF, credential_error=None, slot=slot
         ):
             return Attribution(f"RF tag slot {slot}", SOURCE_RF, slot, False)
-        # In field captures a press of the keypad's Yale button was recorded as
-        # DOOR_STATE_CHANGED with key_slot 0xFF, and a command over Bluetooth with
-        # key_slot 0.
+        # In field captures on a Yale Unity Entrance Lock, a press of the keypad's Yale
+        # button was recorded as DOOR_STATE_CHANGED with key_slot 0xFF, and a command
+        # over Bluetooth with key_slot 0.
         case (
             LockOperation(op_code=OpCode.DOOR_STATE_CHANGED, key_slot=0xFF)
             | LockOperation(op_code=OpCode.ONE_TOUCH)
@@ -117,13 +117,13 @@ class LockAttributor:
         self._times: deque[float] = deque(maxlen=TIMES_KEPT)
         self._time_listeners: list[CALLBACK_TYPE] = []
         self._candidate: Attribution | None = None
-        self._settle_cancel: CALLBACK_TYPE | None = None
+        self._debounce_cancel: CALLBACK_TYPE | None = None
         self._entity_id: str | None = None
         self._device_id: str | None = None
 
     @property
     def times(self) -> Sequence[float]:
-        """Return the times from a lock change to the set of its cause."""
+        """Return the times from each lock change until its cause was set."""
         return self._times
 
     @callback
@@ -137,7 +137,8 @@ class LockAttributor:
         """Take a change of the lock status that a lock entity has written."""
         if change.commanded or change.new_state.lock not in MATCH_STATUS:
             # The lock entity has written this change over the one before it, and
-            # core applies no set on a change that is no longer latest.
+            # yalexs_ble ignores async_set_changed_by on a change that is no longer
+            # latest.
             self._async_end_matching()
             return
         # The library passes one LockState to every lock entity for one report, so
@@ -158,16 +159,15 @@ class LockAttributor:
     async def async_log_record(self, read: LogRead) -> None:
         """Match an activity log record to the change of the lock status it names."""
         if read.backlog:
-            # A backlog record was unread on the lock when the first drain after the
-            # reader's registration began, so it can name a change made before this
-            # attributor was registered.
+            # A backlog record was unread on the lock when the backlog drain began, the
+            # first drain after a log reader registered with no reader before it, so it
+            # can name a change made before this attributor was registered.
             return
         record = parse_log_event_packet(read.reply, self._brand)
         match record:
             case GetLogError():
-                # The drain reads on past the log's end for its window, and the lock
-                # answers each of those reads with a GetLogError, so restarting the
-                # settle timer on one would delay the set.
+                # A GetLogError is the lock's answer to a read past the log's end, not a
+                # record, so it does not restart the debounce timer.
                 return
             case (
                 CodeOperation(current_lock_state=state)
@@ -188,18 +188,18 @@ class LockAttributor:
         ):
             self._candidate = attribution
         if self._candidate is not None:
-            self._async_arm_settle()
+            self._async_arm_debounce()
 
     @callback
     def async_cancel(self) -> None:
-        """Cancel the settle timer."""
-        if self._settle_cancel is not None:
-            self._settle_cancel()
-            self._settle_cancel = None
+        """Cancel the debounce timer."""
+        if self._debounce_cancel is not None:
+            self._debounce_cancel()
+            self._debounce_cancel = None
 
     @callback
     def _async_end_matching(self) -> None:
-        """Drop the candidate, its settle timer, and the change being matched."""
+        """Drop the candidate, its debounce timer, and the change being matched."""
         self._candidate = None
         self.async_cancel()
         self._changes.clear()
@@ -211,17 +211,17 @@ class LockAttributor:
         )
 
     @callback
-    def _async_arm_settle(self) -> None:
-        """Restart the settle timer, whose end sets the candidate's cause on the change."""
+    def _async_arm_debounce(self) -> None:
+        """Restart the debounce timer, whose end sets the candidate's cause on the change."""
         self.async_cancel()
-        self._settle_cancel = async_call_later(
-            self._hass, ACTIVITY_SETTLE_SECONDS, self._async_settled
+        self._debounce_cancel = async_call_later(
+            self._hass, ACTIVITY_DEBOUNCE_SECONDS, self._async_debounce_ended
         )
 
     @callback
-    def _async_settled(self, _now: datetime) -> None:
+    def _async_debounce_ended(self, _now: datetime) -> None:
         """Set the candidate's cause on the change, with the event first while the lock entity shows the change."""
-        self._settle_cancel = None
+        self._debounce_cancel = None
         attribution = self._candidate
         if TYPE_CHECKING:
             assert attribution is not None
@@ -232,8 +232,8 @@ class LockAttributor:
         shown = any(change.latest for change in changes)
         context = Context()
         if shown:
-            # The event is fired before the set, so the logbook takes it as the origin
-            # of the context the lock entity writes changed_by under.
+            # The event is fired before async_set_changed_by, so the logbook takes it as
+            # the origin of the context the lock entity writes changed_by under.
             self._hass.bus.async_fire(
                 EVENT_LOCK_ACTIVITY,
                 {

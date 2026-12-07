@@ -46,7 +46,7 @@ def _listed_locks(result: dict[str, Any]) -> list[dict[str, str]]:
 async def test_user_flow_adds_each_loaded_lock_once_with_its_model(
     hass: HomeAssistant,
 ) -> None:
-    """Each loaded lock gets one entry with the model picked, and none left aborts."""
+    """Each loaded lock gets one entry with the model picked, and the flow aborts when no lock is left."""
     await async_setup_owner(hass)
     await async_setup_owner(hass, FRONT_ADDRESS, FRONT_TITLE)
 
@@ -99,7 +99,7 @@ async def test_user_flow_adds_each_loaded_lock_once_with_its_model(
 
 
 async def test_user_flow_lists_only_loaded_locks(hass: HomeAssistant) -> None:
-    """A lock whose entry of core's yalexs_ble is not loaded is not listed."""
+    """A lock whose yalexs_ble entry is not loaded is not listed."""
     await async_setup_owner(hass)
     MockConfigEntry(
         domain=OWNER_DOMAIN,
@@ -154,7 +154,7 @@ async def test_user_flow_aborts_for_a_lock_another_flow_took(
 async def test_user_flow_aborts_without_the_attribution_hook(
     hass: HomeAssistant,
 ) -> None:
-    """The user step aborts when core's yalexs_ble has no attribution hook."""
+    """The user step aborts when yalexs_ble has no attribution hook."""
     await async_setup_owner(hass)
 
     result = await hass.config_entries.flow.async_init(

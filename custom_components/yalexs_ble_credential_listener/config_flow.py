@@ -47,7 +47,7 @@ class YaleXSBLECredentialListenerConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle the user step to pick a lock that core's yalexs_ble has loaded."""
+        """Handle the user step to pick a lock that yalexs_ble has loaded."""
         if user_input is not None:
             self._address = user_input[CONF_ADDRESS]
             await self.async_set_unique_id(self._address)

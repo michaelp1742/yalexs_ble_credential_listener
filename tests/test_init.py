@@ -44,20 +44,20 @@ async def test_option_off_leaves_entry_idle(
     """With the option off, the entry loads and runs nothing for the lock."""
     assert await hass.config_entries.async_setup(config_entry.entry_id)
 
-    # Core's entry does not exist yet, and setup does not need it.
+    # The yalexs_ble entry does not exist yet, and setup does not need it.
     assert config_entry.state is ConfigEntryState.LOADED
     assert config_entry.runtime_data is None
 
     owner_entry = await async_setup_owner(hass)
     lock = owner_entry.runtime_data.lock
-    core_listener = Mock()
-    owner_entry.async_on_state_change(core_listener)
+    owner_listener = Mock()
+    owner_entry.async_on_state_change(owner_listener)
     entry_listener = Mock()
     config_entry.async_on_state_change(entry_listener)
     assert await hass.config_entries.async_unload(owner_entry.entry_id)
     await hass.async_block_till_done()
 
-    core_listener.assert_called()
+    owner_listener.assert_called()
     entry_listener.assert_not_called()
     assert (
         er.async_entries_for_config_entry(entity_registry, config_entry.entry_id) == []
@@ -88,7 +88,7 @@ async def test_a_helpers_module_that_fails_its_imports_raises(
 async def test_setup_registers_the_reader_and_the_attributor_for_its_lock(
     hass: HomeAssistant, hook: Mock, config_entry: MockConfigEntry
 ) -> None:
-    """Setup registers the attributor's reader on the lock's PushLock and the attributor with core."""
+    """Setup registers the attributor's reader on the lock's PushLock and the attributor with yalexs_ble."""
     await async_setup_owner(hass, FRONT_ADDRESS, FRONT_TITLE)
     owner_entry = await async_setup_owner(hass)
 
@@ -103,7 +103,7 @@ async def test_setup_registers_the_reader_and_the_attributor_for_its_lock(
     hook.async_register_attributor.assert_called_once_with(hass, ADDRESS, attributor)
 
 
-async def test_unload_removes_the_registrations_and_the_settle_timer(
+async def test_unload_removes_the_registrations_and_the_debounce_timer(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     hook: Mock,
@@ -111,7 +111,7 @@ async def test_unload_removes_the_registrations_and_the_settle_timer(
     attributor: LockAttributor,
     config_entry: MockConfigEntry,
 ) -> None:
-    """Unloading the entry removes the reader and the attributor and cancels the settle timer."""
+    """Unloading the entry removes the reader and the attributor and cancels the debounce timer."""
     events = async_capture_events(hass, EVENT_LOCK_ACTIVITY)
     change = lock_status_change(LockStatus.UNLOCKED)
     attributor.async_lock_status_changed(change)
@@ -134,7 +134,7 @@ async def test_option_on_without_the_hook_warns_and_registers_nothing(
     owner_entry: MockConfigEntry,
     config_entry: MockConfigEntry,
 ) -> None:
-    """With the option on and no hook in core's yalexs_ble, setup warns once and registers nothing."""
+    """With the option on and no hook in yalexs_ble, setup warns once and registers nothing."""
     assert await hass.config_entries.async_setup(config_entry.entry_id)
 
     assert config_entry.state is ConfigEntryState.LOADED
@@ -154,13 +154,13 @@ async def test_option_on_without_the_hook_warns_and_registers_nothing(
     entry_listener.assert_not_called()
 
 
-async def test_core_unload_reloads_entry_until_core_loads(
+async def test_yalexs_ble_unload_reloads_entry_until_yalexs_ble_loads(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     owner_entry: MockConfigEntry,
     config_entry: MockConfigEntry,
 ) -> None:
-    """Core's unload reloads the entry, which waits for core's next load."""
+    """An unload of the yalexs_ble entry reloads the entry, which waits for the yalexs_ble entry's next load."""
     old_lock = owner_entry.runtime_data.lock
     assert await hass.config_entries.async_setup(config_entry.entry_id)
 
@@ -181,10 +181,10 @@ async def test_core_unload_reloads_entry_until_core_loads(
     )
 
 
-async def test_core_change_reaches_the_next_listener(
+async def test_yalexs_ble_change_reaches_the_next_listener(
     hass: HomeAssistant, owner_entry: MockConfigEntry, config_entry: MockConfigEntry
 ) -> None:
-    """The entry's reload waits until core's entry has called every listener."""
+    """The entry's reload waits until the yalexs_ble entry has called every listener."""
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     seen: list[tuple[ConfigEntryState, ConfigEntryState]] = []
     owner_entry.async_on_state_change(
@@ -201,10 +201,10 @@ async def test_core_change_reaches_the_next_listener(
     assert config_entry.state is ConfigEntryState.SETUP_RETRY
 
 
-async def test_core_change_reloads_entry_once(
+async def test_yalexs_ble_change_reloads_entry_once(
     hass: HomeAssistant, owner_entry: MockConfigEntry, config_entry: MockConfigEntry
 ) -> None:
-    """Each reload or unload of core's entry reloads the entry once."""
+    """Each reload or unload of the yalexs_ble entry reloads the entry once."""
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     states: list[ConfigEntryState] = []
     config_entry.async_on_state_change(lambda: states.append(config_entry.state))

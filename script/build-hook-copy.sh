@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
 set -eu
 
-# Build tests/hook/custom_components/yalexs_ble, the copy of core's yalexs_ble
+# Build tests/hook/custom_components/yalexs_ble, the copy of yalexs_ble
 # with the attribution hook that tests/test_hook.py loads as a custom
 # integration.
-# Usage: script/build-hook-copy.sh <core repository> [<commit>]
+# Usage: script/build-hook-copy.sh <Home Assistant core repository> [<commit>]
 core=$1
 commit=${2:-bb4d80ec79a1a4f805d7f9e33892ad7bcced6d3c}
 

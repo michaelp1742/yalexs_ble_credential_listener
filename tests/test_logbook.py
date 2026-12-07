@@ -62,7 +62,7 @@ def lock_device(
     entity_registry: er.EntityRegistry,
     owner_entry: MockConfigEntry,
 ) -> dr.DeviceEntry:
-    """Register core's device for the lock, named as the bench's, with its lock entity."""
+    """Register the yalexs_ble device for the lock, named Front Door, with its lock entity under another name."""
     device = device_registry.async_get_or_create(
         config_entry_id=owner_entry.entry_id,
         connections={(dr.CONNECTION_BLUETOOTH, ADDRESS)},
@@ -120,7 +120,7 @@ async def test_logbook_names_the_entry_after_the_lock_device(
     device_registry: dr.DeviceRegistry,
     lock_device: dr.DeviceEntry,
 ) -> None:
-    """The entry's name is the device's name at the time it is described, not the lock entity's."""
+    """The logbook entry's name is the device's name at the time the event is described, not the lock entity's."""
     describe = _describer(hass)
 
     names = [describe(_event(lock_device.id))["name"]]
@@ -139,9 +139,9 @@ async def test_logbook_names_the_entry_after_the_lock_device(
 
 
 async def test_the_logbook_of_the_lock_and_its_device_keeps_the_event(
-    hass: HomeAssistant, core_lock: er.RegistryEntry
+    hass: HomeAssistant, owner_lock: er.RegistryEntry
 ) -> None:
-    """The logbook filtered to core's lock entity, or to its device, keeps the lock activity event."""
+    """The logbook filtered to the yalexs_ble lock entity, or to its device, keeps the lock activity event."""
     external_events: dict[str, tuple[str, Callable[[Event], dict[str, Any]]]] = {}
     hass.data[LOGBOOK_DOMAIN] = LogbookConfig(external_events)
 
@@ -154,8 +154,8 @@ async def test_the_logbook_of_the_lock_and_its_device_keeps_the_event(
     )
 
     assert EVENT_LOCK_ACTIVITY in async_determine_event_types(
-        hass, [core_lock.entity_id], None
+        hass, [owner_lock.entity_id], None
     )
     assert EVENT_LOCK_ACTIVITY in async_determine_event_types(
-        hass, None, [core_lock.device_id]
+        hass, None, [owner_lock.device_id]
     )

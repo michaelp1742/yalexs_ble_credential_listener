@@ -61,12 +61,13 @@ async def test_option_on_adds_the_sensors_on_a_linked_device(
     hass_ws_client: WebSocketGenerator,
     device_registry: dr.DeviceRegistry,
     entity_registry: er.EntityRegistry,
-    core_lock: er.RegistryEntry,
+    owner_lock: er.RegistryEntry,
     config_entry: MockConfigEntry,
 ) -> None:
-    """Turning the option on adds both sensors, unknown, on a device linked to core's."""
-    # Unloading a platform never forwarded logs "Ignored unload request" only
-    # while the sensor component is loaded, and core's yalexs_ble entries load it.
+    """Turning the option on adds both sensors, unknown, on a device linked to the yalexs_ble device."""
+    # Home Assistant logs "Ignored unload request" for a platform that setup never
+    # forwarded only while the sensor component is loaded, and yalexs_ble entries load
+    # it.
     assert await async_setup_component(hass, "sensor", {})
     assert await hass.config_entries.async_setup(config_entry.entry_id)
 
@@ -107,7 +108,7 @@ async def test_option_on_adds_the_sensors_on_a_linked_device(
     await client.send_json_auto_id(
         {
             "type": "config/device_registry/list_linked_devices",
-            "device_id": core_lock.device_id,
+            "device_id": owner_lock.device_id,
         }
     )
     msg = await client.receive_json()
@@ -120,7 +121,7 @@ async def test_sensors_show_the_median_and_maximum_of_the_times(
     owner_entry: MockConfigEntry,
     attributor: LockAttributor,
 ) -> None:
-    """The sensors show the median and the maximum of every time since the entry loaded."""
+    """The sensors show the median and the maximum of the times since the entry loaded."""
     for seconds in (1.35, 2.8, 2.0):
         await _async_set_after(hass, freezer, owner_entry, attributor, seconds)
 

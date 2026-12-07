@@ -32,9 +32,10 @@ INSIDE_BUTTON_LOCKED = bytes.fromhex("bb2d00d4000c0500a7eedd6a1914190f0200")
 END_OF_LOG = bytes.fromhex("bb2d00de800200009aa176a3a8a176a30200")
 KEYPAD_INFO = bytes.fromhex("bb2d00c404922fe06ac30000008000000200")
 
-# Constructed GetLog replies, each from a captured one with the bytes named
-# changed and byte 3, the checksum, recomputed so the 18 bytes sum to 0
-# modulo 256. A CodeOperation (0x07) at UNLOCKED, slot at bytes 14 and 15:
+# Constructed GetLog replies: each is a captured reply in which the fields its name
+# gives are changed and byte 3, the checksum, is recomputed so the 18 bytes sum to 0
+# modulo 256.
+# A CodeOperation (0x07) at UNLOCKED, slot at bytes 14 and 15:
 CODE_SLOT_1_UNLOCKED = bytes.fromhex("bb2d003e079aa176a333004bea1401000200")
 CODE_SLOT_FFEE_UNLOCKED = bytes.fromhex("bb2d0052079aa176a333004bea14eeff0200")
 # A CredentialOperation (0x0E), credential type at byte 9, slot at bytes 10 and
@@ -60,7 +61,7 @@ BLUETOOTH_RECEIVED_LOCKED = bytes.fromhex("bb2d00dd00030500a7eedd6a1914190f0200"
 
 @dataclass(eq=False)
 class LockStatusChangeDouble:
-    """Stand in for core's LockStatusChange, with latest set by the test."""
+    """Stand in for yalexs_ble's LockStatusChange, with latest set by the test."""
 
     entity_id: str
     new_state: LockState
@@ -70,7 +71,7 @@ class LockStatusChangeDouble:
 
     @callback
     def async_set_changed_by(self, changed_by: str, context: Context | None) -> None:
-        """Keep the set, which leaves latest as it is, as core's set does."""
+        """Keep the cause and the context, and leave latest as it is, as yalexs_ble's async_set_changed_by does."""
         self.sets.append((changed_by, context))
 
 
@@ -115,7 +116,7 @@ async def async_advance(
 async def async_setup_owner(
     hass: HomeAssistant, address: str = ADDRESS, title: str = TITLE
 ) -> MockConfigEntry:
-    """Add and load an entry of core's yalexs_ble for one lock."""
+    """Add and load a yalexs_ble entry for one lock."""
     owner = MockConfigEntry(
         domain=OWNER_DOMAIN,
         title=title,

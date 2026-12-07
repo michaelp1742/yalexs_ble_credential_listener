@@ -28,7 +28,7 @@ type YaleXSBLECredentialListenerConfigEntry = ConfigEntry[LockAttributor | None]
 
 @callback
 def async_loaded_owners(hass: HomeAssistant) -> dict[str, YALEXSBLEConfigEntry]:
-    """Return the loaded entries of core's yalexs_ble by lock address."""
+    """Return the loaded yalexs_ble entries by lock address."""
     return {
         owner.data[CONF_ADDRESS]: owner
         for owner in hass.config_entries.async_loaded_entries(OWNER_DOMAIN)
@@ -44,9 +44,9 @@ async def async_hook(hass: HomeAssistant) -> ModuleType | None:
         # custom_components; the loader imports from the package that is loaded.
         return await integration.async_get_platform("helpers")
     except ImportError as err:
-        # err.name is the module whose import failed, so only an absent helpers
-        # module returns None. A helpers module that fails its own imports is a
-        # broken install, and its error propagates.
+        # err.name names the module whose import failed, so it tells an absent helpers
+        # module from a helpers module that fails its own imports, which is a broken
+        # install.
         if err.name != f"{integration.pkg_path}.helpers":
             raise
         return None
@@ -67,7 +67,8 @@ async def async_setup_entry(
     if (hook := await async_hook(hass)) is None:
         _LOGGER.warning(
             "The loaded Yale Access Bluetooth integration has no helpers module "
-            "with async_register_attributor, so %s attributes no lock change",
+            "with async_register_attributor, so the credential listener for %s does "
+            "not attribute the lock's changes",
             entry.title,
         )
         entry.runtime_data = None
@@ -76,7 +77,7 @@ async def async_setup_entry(
     # A stored key that no row has, such as one a later release removed, takes the
     # row for any other lock.
     model = models.get(entry.options[CONF_LOCK_MODEL], models["other"])
-    # The runtime data of core's entry may have no brand, and the records are then decoded in Yale's numbering.
+    # A yalexs_ble entry's runtime data may have no brand, and the records are then decoded as Brand.YALE.
     brand = getattr(owner.runtime_data, "brand", None)
     attributor = entry.runtime_data = LockAttributor(
         hass, address, model, Brand.YALE if brand is None else Brand(brand)
@@ -86,12 +87,12 @@ async def async_setup_entry(
 
     @callback
     def _async_owner_changed() -> None:
-        """Schedule one reload of this entry when core's entry changes state."""
+        """Schedule one reload of this entry when the yalexs_ble entry changes state."""
         nonlocal reload_scheduled
         if reload_scheduled:
             return
         reload_scheduled = True
-        # A reload started inside the listener loop of core's entry can remove this
+        # A reload started inside the yalexs_ble entry's listener loop can remove this
         # listener while the loop runs, and the loop then skips the listener after it.
         hass.loop.call_soon(hass.config_entries.async_schedule_reload, entry.entry_id)
 
@@ -112,7 +113,8 @@ async def async_unload_entry(
 ) -> bool:
     """Unload a config entry."""
     if entry.runtime_data is None:
-        # Setup forwarded no platform. The option is not checked here: the options
-        # flow stores its new value before the reload that runs this unload.
+        # runtime_data is None when setup did not forward the platforms, and the option
+        # is not read instead because the options flow stores its new value before the
+        # reload that runs this unload.
         return True
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
