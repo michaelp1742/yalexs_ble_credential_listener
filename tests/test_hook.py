@@ -77,13 +77,25 @@ async def test_the_hook_copys_lock_entities_write_the_change_with_the_listeners_
         activity_count=False,
         auto_lock=False,
         unlatch_hold_time=False,
+        shabbat_mode=False,
+        operating_mode=False,
+        volume=False,
+        inside_led=False,
     )
     push_lock = create_autospec(PushLock, instance=True, address=ADDRESS)
     push_lock.lock_state = _lock_state(LockStatus.LOCKED)
     push_lock.lock_info = Mock(
         manufacturer="Yale", model="model", serial="serial", firmware="1.0"
     )
-    data = lock_platform.YaleXSBLEData(TITLE, push_lock, options, None)
+    data = lock_platform.YaleXSBLEData(
+        TITLE,
+        push_lock,
+        options,
+        None,
+        relock_sec=create_autospec(models.LockSetting, instance=True),
+        latch_pull_time=create_autospec(models.LockSetting, instance=True),
+        setting_reader=models.SettingReader(TITLE),
+    )
     entities = [
         lock_platform.YaleXSBLELock(data),
         lock_platform.YaleXSBLESecureModeLock(data),

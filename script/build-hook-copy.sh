@@ -6,7 +6,7 @@ set -eu
 # integration.
 # Usage: script/build-hook-copy.sh <Home Assistant core repository> [<commit>]
 core=$1
-commit=${2:-bb4d80ec79a1a4f805d7f9e33892ad7bcced6d3c}
+commit=${2:-880ae006fd3487c63e6f83369a2029d1ec79468f}
 
 root=$(git rev-parse --show-toplevel)
 target="$root/tests/hook/custom_components/yalexs_ble"
