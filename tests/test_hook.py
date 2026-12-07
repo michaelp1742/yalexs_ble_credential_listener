@@ -5,10 +5,7 @@ from unittest.mock import Mock, create_autospec, patch
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant_custom_component.common import (
-    MockEntityPlatform,
-    async_capture_events,
-)
+from pytest_homeassistant.common import MockEntityPlatform, async_capture_events
 from yalexs_ble import ExchangeTimes, LockStatus, LogRead, PushLock
 from yalexs_ble_activity_log import Brand
 

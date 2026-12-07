@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, create_autospec
 
 import pytest
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     MockModule,
     mock_config_flow,
@@ -30,17 +30,11 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from . import ADDRESS, TITLE, async_setup_owner
 
 
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Enable custom integrations in every test."""
-
-
-async def _async_setup_owner_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def _async_setup_owner_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Load the yalexs_ble entry with a new PushLock, as yalexs_ble does on every load."""
     entry.runtime_data = SimpleNamespace(
         lock=create_autospec(PushLock, instance=True, address=entry.data[CONF_ADDRESS])
     )
-    return True
 
 
 class _OwnerConfigFlow(ConfigFlow):
@@ -69,7 +63,7 @@ def mock_owner_integration(
         MockModule(
             OWNER_DOMAIN,
             async_setup_entry=_async_setup_owner_entry,
-            async_unload_entry=AsyncMock(return_value=True),
+            async_unload_entry=AsyncMock(return_value=None),
         ),
     )
     mock_platform(hass, f"{OWNER_DOMAIN}.config_flow")

@@ -5,10 +5,7 @@ from datetime import timedelta
 from unittest.mock import Mock
 
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
-    async_fire_time_changed_exact,
-)
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed_exact
 from yalexs_ble import ExchangeTimes, LockState, LockStatus, LogRead
 
 from custom_components.yalexs_ble_credential_listener.const import OWNER_DOMAIN

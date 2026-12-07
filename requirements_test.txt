@@ -1,4 +1,4 @@
-pytest-homeassistant-custom-component==0.13.375
+pytest-homeassistant[bluetooth]==2026.12.0
 # The yalexs-ble requirement is this commit of the local clone's local-test-build
 # branch, so it resolves only on this machine.
 yalexs-ble @ git+file:///home/michael/projects/home-assistant/yalexs-ble@00476a8dd3bcf0c694c3d435b50006df37974880
@@ -7,7 +7,3 @@ yalexs-ble @ git+file:///home/michael/projects/home-assistant/yalexs-ble@00476a8
 yalexs-ble-activity-log @ git+file:///home/michael/projects/home-assistant/yalexs-ble-activity-log@758cc8cce51c4abb339fb5d16fb1fb39e266ade5
 mypy==2.4.0
 pre-commit==4.2.0
-# The requirements of Home Assistant 2026.10.4's usb component, which the yalexs_ble
-# that tests/test_hook.py loads imports through bluetooth.
-aiousbwatcher==1.1.2
-serialx==1.11.0
