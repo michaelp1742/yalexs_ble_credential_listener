@@ -29,9 +29,8 @@ as well, and measures how long each cause takes to arrive.
   status. No Home Assistant release has it yet, so the interface is a patch to Yale Access Bluetooth, installed as a
   custom integration in `custom_components/yalexs_ble`, whose manifest needs a `version` key for Home Assistant to
   load it in place of the built-in integration.
-- `yalexs-ble-activity-log` 0.2.0 or later, which decodes the lock's log records. `yalexs-ble-activity-log` is not on
-  PyPI, so it is installed by hand first, in the Python environment that Home Assistant runs in, and Home Assistant
-  then takes the installed version.
+- `yalexs-ble-activity-log` 0.2.0, which decodes the lock's log records. This integration installs it from the wheel of
+  its pre-release `v0.2.0`.
 - A yalexs-ble whose log readers receive a `LogRead`. With a yalexs-ble that has no `LogRead`, Home Assistant cannot
   load this integration and logs an `ImportError`.
 - With a yalexs-ble that has `LogRead` and a Yale Access Bluetooth without the interface, adding this integration
@@ -50,6 +49,11 @@ With [HACS](https://hacs.xyz/):
 
 Without HACS, copy `custom_components/yalexs_ble_credential_listener` into the `custom_components` folder of your
 Home Assistant configuration, then restart Home Assistant.
+
+Both ways need yalexs-ble build 4, installed in the Python environment that Home Assistant runs in from
+`https://github.com/michaelp1742/yalexs-ble/releases/download/test-build-20261216-b4/yalexs_ble-10.0.0%2Bbuild4.g72cbedee-py3-none-any.whl`.
+Build 4 stays installed across restarts when the patched Yale Access Bluetooth that [Requirements](#requirements)
+names has a requirement that admits build 4, or with `--skip-pip-packages yalexs-ble`, as Requirements says.
 
 ## Setup
 
